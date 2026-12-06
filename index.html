@@ -29,7 +29,13 @@ h1.t{font-size:22px;margin:0 0 2px;text-wrap:balance}
 .todo.none{border-left-color:var(--g)}
 .todo b{display:block;margin-bottom:4px}
 .todo ul{margin:0;padding-left:18px}
-.todo li{margin:4px 0;overflow-wrap:anywhere}
+.todo li{margin:8px 0;overflow-wrap:anywhere}
+.qa{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.qa a{font-size:14px;text-decoration:none;border-radius:8px;padding:7px 12px;border:1px solid var(--acc);color:var(--acc)}
+.qa a.ch{background:var(--acc);color:#fff}
+.qa a.tx{border-style:dashed}
+.cmd{display:inline-block;margin-top:10px;font-size:14px;text-decoration:none;color:var(--acc);border:1px dashed var(--acc);border-radius:8px;padding:7px 12px}
+.qhint{font-size:12px;color:var(--mut);margin-top:8px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
 .c{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:8px}
 .top{display:flex;align-items:center;gap:10px}
@@ -73,7 +79,7 @@ h1.t{font-size:22px;margin:0 0 2px;text-wrap:balance}
 </div>
 
 <script>
-const META = {"v": 1, "iter": 600000, "salt": "/yCrjppmjBXBuA4NjkEVlA==", "made": "12/06 11:36"};
+const META = {"v": 1, "iter": 600000, "salt": "/yCrjppmjBXBuA4NjkEVlA==", "made": "12/06 13:08"};
 const $ = s => document.querySelector(s);
 const LS = "admpw_" + META.salt.slice(0, 8);          // 예전 대표·이사 페이지와 같은 자리 — 기억한 비밀번호 그대로
 const store = {get(k){try{return localStorage.getItem(k)}catch(e){return null}},
@@ -112,9 +118,22 @@ function render(d){
   $("#lock").hidden = true; $("#app").hidden = false;
   $("#sub").textContent = `${d.made} 기준 · 직원 ${d.cards.length} · 매일 09시와 공지 확정 때 새로 그립니다`;
   $("#sum").innerHTML = ["g","y","r"].map(s => `<span class="pill"><span class="dot ${s}" style="display:inline-block;width:9px;height:9px;margin-right:6px"></span>${WORD[s]} ${d.sum[s] || 0}</span>`).join("");
+  const tg = p => d.bot ? `https://t.me/${encodeURIComponent(d.bot)}?start=${encodeURIComponent(p)}` : "";
+  const item = t => {
+    if(typeof t === "string") t = {text: t};
+    let h = `<li>${esc(t.text)}`;
+    if(t.id && d.bot){
+      h += `<div class="qa">` + (t.choices || []).map((c, i) =>
+        `<a class="ch" href="${tg("ans-" + t.id + "-" + i)}" target="_blank" rel="noopener">${esc(c)}</a>`).join("")
+        + (t.free ? `<a class="tx" href="${tg("ans-" + t.id + "-t")}" target="_blank" rel="noopener">✍ 글로 답하기</a>` : "") + `</div>`;
+    }
+    return h + `</li>`;
+  };
+  const cmd = d.bot ? `<a class="cmd" href="${tg("cmd")}" target="_blank" rel="noopener">✍ 어시스턴트에게 지시하기</a>` : "";
+  const hint = d.bot ? `<div class="qhint">버튼을 누르면 텔레그램 봇이 열립니다 — 아래 「시작」을 한 번 누르면 전달됩니다. 글로 답할 때는 봇이 어느 질문인지 이미 알고 있습니다.</div>` : "";
   $("#todo").innerHTML = d.todo.length
-    ? `<div class="todo"><b>대표님이 하실 것 (${d.todo.length})</b><ul>${d.todo.map(t => `<li>${esc(t)}</li>`).join("")}</ul></div>`
-    : `<div class="todo none"><b>대표님이 하실 것 — 없음</b></div>`;
+    ? `<div class="todo"><b>대표님이 하실 것 (${d.todo.length})</b><ul>${d.todo.map(item).join("")}</ul>${cmd}${hint}</div>`
+    : `<div class="todo none"><b>대표님이 하실 것 — 없음</b>${cmd ? "<div>" + cmd + "</div>" : ""}</div>`;
   $("#grid").innerHTML = d.cards.map(c => {
     const man = (c.manual || []);
     const redo = d.bot ? `<a class="btn p" href="https://t.me/${encodeURIComponent(d.bot)}?start=redo-${encodeURIComponent(c.k)}" target="_blank" rel="noopener">✏ 다시</a>` : "";
